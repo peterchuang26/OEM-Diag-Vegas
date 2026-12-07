@@ -1,0 +1,907 @@
+//
+// OEM Factory CLI Commands
+//
+// Purpose : Define OEM-specific diagnostic shell commands.
+//           This file is the single source of truth for OEM CLI definitions.
+//
+// Build Integration:
+//   This file is automatically processed by the Makefile during build.
+//   Just run: make oemdiag-so SHELL=/bin/bash
+//   The build system calls oem_mk_parser.py internally to generate:
+//     - src/oem_cparser_tree.c   (tree nodes + glue functions)
+//     - include/parser/oem_cparser_tree.h  (extern declarations + prototypes)
+//   You do NOT need to manually run python3 - the Makefile handles it.
+//
+// Manual regeneration (for testing only):
+//   cd config/
+//   python3 ./script/oem_mk_parser.py oem.cli -o . \
+//       -DF <SDK>/sdk/system/include/common/sdk_autoconf.h \
+//       -fd <SDK>/sdk/src/app/diag_v2/include/flag/ -f cmd_flag.h
+//
+// ============================================================================
+// FORMAT GUIDE
+// ============================================================================
+//
+// 1. Basic command (no parameters):
+//      //description of this command
+//      keyword1 keyword2
+//
+// 2. Command with parameters:
+//      //desc for keyword1
+//      //desc for keyword2
+//      //desc for param (what it represents)
+//      keyword1 keyword2 <TYPE:varname>
+//
+//    Supported types:
+//
+//    .cli Syntax        Node Type                C Type              Getter API
+//    ─────────────────────────────────────────────────────────────────────────────────
+//    <UINT:name>        CPARSER_NODE_UINT        uint32_t *          cparser_get_uint()
+//    <UINT64:name>      CPARSER_NODE_UINT64      uint64_t *          cparser_get_uint64()
+//    <INT:name>         CPARSER_NODE_INT         int32_t *           cparser_get_int()
+//    <HEX:name>         CPARSER_NODE_HEX         uint32_t *          cparser_get_hex()
+//    <HEX64:name>       CPARSER_NODE_HEX64       uint64_t *          cparser_get_hex64()
+//    <STRING:name>      CPARSER_NODE_STRING      char **             cparser_get_string()
+//    <MACADDR:name>     CPARSER_NODE_MACADDR     cparser_macaddr_t * cparser_get_macaddr()
+//    <IPV4ADDR:name>    CPARSER_NODE_IPV4ADDR    uint32_t *          cparser_get_ipv4addr()
+//    <PORT_LIST:name>   CPARSER_NODE_PORT_LIST   char **             cparser_get_string()
+//    { opt1 | opt2 }    Multiple KEYWORDs        —                   (sibling nodes)
+//
+// 3. Comment format (one line per token, top to bottom):
+//      //description for 1st token
+//      //description for 2nd token
+//      //description for 3rd token
+//      token1 token2 token3
+//
+// 4. Conditional compilation (#ifdef / #ifndef / #endif):
+//      #ifdef CONFIG_SDK_DRIVER_PORT       <- Kconfig symbol (module level)
+//      #ifdef CMD_PORT_SET_PORT_STATE      <- cmd_flag symbol (command level)
+//      //set port state
+//      //configure port
+//      //port number
+//      //set state
+//      oem-port set <UINT:port> state <STRING:state>
+//      #endif
+//      #endif
+//
+// 5. Include sub-files:
+//      #include "sub_commands.cli"
+//
+// 6. After adding a command, create the action function in src/:
+//      cparser_result_t cparser_cmd_<path>(cparser_context_t *context, ...)
+//    where <path> is all tokens joined by '_', with '-' replaced by '_'.
+//    Example: "oem-eth set <STRING:ifname> up" → cparser_cmd_oem_eth_set_ifname_up
+//
+// ============================================================================
+
+//OEM Version configuration
+//show information
+oem-version show
+
+//OEM CPU configuration
+//show information
+oem-cpu show
+
+//OEM CPU configuration
+//show CPU usage
+oem-cpu usage
+
+//OEM CPU configuration
+//stress test
+//duration mode
+//test duration in seconds
+//CPU loading configuration
+//specify the CPU load level 1~100 (%)
+oem-cpu stress duration <UINT:duration> load <UINT:loading>
+
+//OEM CPU configuration
+//stress test
+//duration mode
+//test duration in seconds
+//CPU loading configuration
+//specify the CPU load level 1~100 (%)
+//run in background
+//run CPU stress test in background
+//stop background CPU stress test
+oem-cpu stress duration <UINT:duration> load <UINT:loading> background ( on | off )
+
+//OEM CPU configuration
+//stress test
+//loop configuration
+//number of test iterations
+//CPU loading configuration
+//specify the CPU load level 1~100 (%)
+oem-cpu stress loops <UINT:loops> load <UINT:loading>
+
+//OEM CPU configuration
+//stress test
+//loop configuration
+//number of test iterations
+//CPU loading configuration
+//specify the CPU load level 1~100 (%)
+//run in background
+//run CPU stress test in background
+//stop background CPU stress test
+oem-cpu stress loops <UINT:loops> load <UINT:loading> background ( on | off )
+
+//OEM Memory configuration
+//stress test
+//size configuration
+//size in MB (default unit: MB)
+//loops configuration
+//number of test iterations
+oem-memory stress size <STRING:size> loops <UINT:loops>
+
+//OEM Memory configuration
+//stress test
+//size configuration
+//size in MB (default unit: MB)
+//loops configuration
+//number of test iterations
+//run in background
+//run memory stress test in background
+//stop background memory stress test
+oem-memory stress size <STRING:size> loops <UINT:loops> background ( on | off )
+
+
+//OEM Memory configuration
+//stress test
+//percentage configuration
+//percentage (Support range: 1~100 %)
+//loops configuration
+//number of test iterations
+oem-memory stress percentage <UINT:percentage> loops <UINT:loops>
+
+//OEM Memory configuration
+//stress test
+//percentage configuration
+//percentage (Support range: 1~100 %)
+//loops configuration
+//number of test iterations
+//run in background
+//run memory stress test in background
+//stop background memory stress test
+oem-memory stress percentage <UINT:percentage> loops <UINT:loops> background ( on | off )
+
+//OEM Memory configuration
+//show information
+oem-memory show
+
+//OEM eMMC configuration
+//init configuration
+//filesystem configuration
+oem-emmc init fs
+
+//OEM eMMC configuration
+//stress test
+//size configuration
+//size in MB (default unit: MB)
+//loops configuration
+//number of test iterations
+oem-emmc stress size <STRING:size> loops <UINT:loops>
+
+//OEM eMMC configuration
+//raw-write
+//data configuration
+//payload data (hex string, e.g., 0xA5)
+//offset configuration
+//starting offset in bytes
+//num configuration
+//write number of bytes
+oem-emmc raw-write data <STRING:data> offset <UINT:offset> nums <UINT:nums>
+
+//OEM eMMC configuration
+//raw-read
+//offset configuration
+//starting offset in bytes
+//num configuration
+//read number of bytes
+oem-emmc raw-read offset <UINT:offset> nums <UINT:nums>
+
+//OEM eMMC configuration
+//raw-stress
+//data configuration
+//payload data (hex string, e.g., 0xA5)
+//offset configuration
+//starting offset in bytes
+//num configuration
+//number of times the pattern is repeated (total bytes = pattern bytes * nums)
+//loops configuration
+//number of test iterations
+oem-emmc raw-stress data <STRING:data> offset <UINT:offset> nums <UINT:nums> loops <UINT:loops>
+
+//OEM USB configuration
+//show information
+oem-usb show
+
+//OEM USB configuration
+//stress test
+//size configuration
+//size in MB (default unit: MB)
+//loops configuration
+//number of test iterations
+oem-usb stress size <STRING:sizes> loops <UINT:loops>
+
+//OEM USB configuration
+//set configuration
+//test mode configuration
+//test mode (0: Disable, 1: Test J, 2: Test K, 3: Test SE0_NAK, 4: Test Packet, 5: Test Force Enable)
+oem-usb set testmode <UINT:testmode>
+
+//OEM USB configuration
+//get configuration
+//test mode configuration
+oem-usb get testmode
+
+//OEM Telnet configuration
+//start telnet daemon
+oem-telnetd start
+
+//OEM Telnet configuration
+//stop telnet daemon
+oem-telnetd stop
+
+
+//OEM Ethernet configuration
+//show interface information
+oem-eth show
+
+//OEM Ethernet configuration
+//get configuration
+//port configuration
+//port list or port id
+//all ports
+//link status
+oem-eth get port ( <PORT_LIST:ports> | all ) link-status
+
+//OEM Ethernet configuration
+//Get configuration
+//interface configuration
+//interface name (e.g. eth0)
+oem-eth get intf <STRING:ifname>
+
+//OEM Ethernet configuration
+//Send and Receive packets via CPU port
+//packet configuration
+//size of packets to send (should be 64~1514 bytes)
+//loop configuration
+//number of loops iterations
+oem-eth send-receive packet <UINT:packets> loop <UINT:loops>
+
+//OEM Ethernet configuration
+//Snake test (send packet via cpu port)
+//packet configuration
+//size of packets to send (should be 64~1514 bytes)
+//loop configuration
+//number of loops iterations
+oem-eth snake-test packet <UINT:packets> loop <UINT:loops>
+
+//OEM Ethernet configuration
+//Snake test burst (send packet via cpu port)
+//packet configuration
+//size of packets to send (should be 64~1514 bytes)
+//loop configuration
+//number of loops iterations
+oem-eth snake-test-burst packet <UINT:packets> loop <UINT:loops>
+
+//OEM Ethernet configuration
+//destroy
+//VLAN configuration
+//all VLAN
+oem-eth destroy vlan all
+
+//OEM Ethernet configuration
+//Set configuration
+//Vlan configuration
+//Vlan configuration setting
+oem-eth set vlan <UINT:setting>
+
+//OEM Ethernet configuration
+//Set configuration
+//interface configuration
+//interface name (e.g. eth0)
+//ip configuration
+//IP address (e.g. 192.168.1.100)
+//netmask configuration
+//netmask mask (e.g. 255.255.255.0)
+oem-eth set intf <STRING:ifname> ip <STRING:ip> netmask <STRING:mask>
+
+//OEM Ethernet configuration
+//Set configuration
+//interface configuration
+//interface name (e.g. eth0)
+//interface state up
+oem-eth set intf <STRING:ifname> up
+
+//OEM Ethernet configuration
+//Set configuration
+//interface configuration
+//interface name (e.g. eth0)
+//interface state down
+oem-eth set intf <STRING:ifname> down
+
+//OEM Ethernet configuration
+//mib configuration
+//dump configuration
+//counter configuration
+//port configuration
+//port list
+//all ports
+oem-eth mib dump counter port ( <PORT_LIST:ports> | all )
+
+//OEM Ethernet configuration
+//mib configuration
+//reset configuration
+//counter configuration
+//port configuration
+//port list
+//all ports
+oem-eth mib reset counter port ( <PORT_LIST:ports> | all )
+
+//board information
+//show board information
+oem-board show
+
+//fan configuration
+//set configuration
+//state configuration
+//set fan to minimum speed
+//set fan to maximum speed
+oem-fan set state ( disable | enable )
+
+//fan configuration
+//set configuration
+//pwm configuration
+//pwm duty 0~100 (%)
+oem-fan set pwm <UINT:duty>
+
+//fan configuration
+//get configuration
+//state configuration
+oem-fan get state
+
+// ============================================================================
+// OEM LED Commands - Factory Hardware Test
+// ============================================================================
+// Command tree (set/get aligned with vendor led.cli style):
+//
+//   oem-led set all ( on | off )
+//   oem-led set port ( <PORT_LIST:ports> | all ) ( on | off )  ( G | Y )
+//   oem-led get port ( <PORT_LIST:ports> | all ) state
+//   oem-led set sys ( on | off )  ( R | G | B )
+//   oem-led get sys state
+//   oem-led set poe ( on | off )  ( G | Y )
+//   oem-led get poe state
+//   oem-led set wan ( 24 | 25 | all ) ( on | off )  ( G | Y )
+//   oem-led get wan ( 24 | 25 | all ) state
+//   oem-led set sfp ( 0 | 1 | all ) ( on | off )  ( G | Y )
+//   oem-led get sfp ( 0 | 1 | all ) state
+//   oem-led hwinit
+// ============================================================================
+
+//OEM LED control
+//set configuration
+//all LEDs
+//turn on all LEDs
+oem-led set all on
+
+//OEM LED control
+//set configuration
+//all LEDs
+//turn off all LEDs
+oem-led set all off
+
+//OEM LED control
+//set configuration
+//port LED
+//port list
+//all ports
+//turn on
+oem-led set port ( <PORT_LIST:ports> | all ) on
+
+//OEM LED control
+//set configuration
+//port LED
+//port list
+//all ports
+//turn on
+//color: G(green)
+//color: Y(yellow)
+oem-led set port ( <PORT_LIST:ports> | all ) on ( G | Y )
+
+//OEM LED control
+//set configuration
+//port LED
+//port list
+//all ports
+//turn off
+oem-led set port ( <PORT_LIST:ports> | all ) off
+
+//OEM LED control
+//set configuration
+//port LED
+//port list
+//all ports
+//turn off
+//color: G(green)
+//color: Y(yellow)
+oem-led set port ( <PORT_LIST:ports> | all ) off ( G | Y )
+
+//OEM LED control
+//set configuration
+//port LED
+//port list
+//all ports
+//auto mode
+oem-led set port ( <PORT_LIST:ports> | all ) auto
+
+//OEM LED control
+//get configuration
+//port LED
+//port list
+//all ports
+//LED state
+oem-led get port ( <PORT_LIST:ports> | all ) state
+
+//OEM LED control
+//set configuration
+//system LED
+//turn on
+oem-led set sys on
+
+//OEM LED control
+//set configuration
+//system LED
+//turn on
+//color: R(red)
+//color: G(green)
+//color: B(blue)
+oem-led set sys on ( R | G | B )
+
+//OEM LED control
+//set configuration
+//system LED
+//turn off
+oem-led set sys off
+
+//OEM LED control
+//set configuration
+//system LED
+//turn off
+//color: R(red)
+//color: G(green)
+//color: B(blue)
+oem-led set sys off ( R | G | B )
+
+//OEM LED control
+//get configuration
+//system LED
+//LED state
+oem-led get sys state
+
+//OEM LED control
+//set configuration
+//PoE LED
+//turn on
+oem-led set poe on
+
+//OEM LED control
+//set configuration
+//PoE LED
+//turn on
+//color: G(green)
+//color: Y(yellow)
+oem-led set poe on ( G | Y )
+
+//OEM LED control
+//set configuration
+//PoE LED
+//turn off
+oem-led set poe off
+
+//OEM LED control
+//set configuration
+//PoE LED
+//turn off
+//color: G(green)
+//color: Y(yellow)
+oem-led set poe off ( G | Y )
+
+//OEM LED control
+//get configuration
+//PoE LED
+//LED state
+oem-led get poe state
+
+#ifdef CONFIG_SDK_RTL8382B
+//OEM LED control
+//set configuration
+//WAN LED (MAC port 24 / MAC port 25 / all WAN)
+//WAN port 24
+//WAN port 25
+//all WAN ports
+//turn on
+oem-led set wan ( 24 | 25 | all ) on
+
+//OEM LED control
+//set configuration
+//WAN LED (MAC port 24 / MAC port 25 / all WAN)
+//WAN port 24
+//WAN port 25
+//all WAN ports
+//turn on
+//color: G(green)
+//color: Y(yellow)
+oem-led set wan ( 24 | 25 | all ) on ( G | Y )
+
+//OEM LED control
+//set configuration
+//WAN LED (MAC port 24 / MAC port 25 / all WAN)
+//WAN port 24
+//WAN port 25
+//all WAN ports
+//turn off
+oem-led set wan ( 24 | 25 | all ) off
+
+//OEM LED control
+//set configuration
+//WAN LED (MAC port 24 / MAC port 25 / all WAN)
+//WAN port 24
+//WAN port 25
+//all WAN ports
+//turn off
+//color: G(green)
+//color: Y(yellow)
+oem-led set wan ( 24 | 25 | all ) off ( G | Y )
+
+//OEM LED control
+//get configuration
+//WAN LED (MAC port 24 / MAC port 25 / all WAN)
+//WAN port 24
+//WAN port 25
+//all WAN ports
+//LED state
+oem-led get wan ( 24 | 25 | all ) state
+#endif
+
+#ifdef CONFIG_SDK_RTL9310
+//OEM LED control
+//set configuration
+//SFP LED (SFP port 0 / SFP port 1 / all SFP)
+//SFP port 0
+//SFP port 1
+//all SFP ports
+//turn on
+oem-led set sfp ( 0 | 1 | all ) on
+
+//OEM LED control
+//set configuration
+//SFP LED (SFP port 0 / SFP port 1 / all SFP)
+//SFP port 0
+//SFP port 1
+//all SFP ports
+//turn on
+//color: G(green)
+//color: Y(yellow)
+oem-led set sfp ( 0 | 1 | all ) on ( G | Y )
+
+//OEM LED control
+//set configuration
+//SFP LED (SFP port 0 / SFP port 1 / all SFP)
+//SFP port 0
+//SFP port 1
+//all SFP ports
+//turn off
+oem-led set sfp ( 0 | 1 | all ) off
+
+//OEM LED control
+//set configuration
+//SFP LED (SFP port 0 / SFP port 1 / all SFP)
+//SFP port 0
+//SFP port 1
+//all SFP ports
+//turn off
+//color: G(green)
+//color: Y(yellow)
+oem-led set sfp ( 0 | 1 | all ) off ( G | Y )
+
+//OEM LED control
+//get configuration
+//SFP LED (SFP port 0 / SFP port 1 / all SFP)
+//SFP port 0
+//SFP port 1
+//all SFP ports
+//LED state
+oem-led get sfp ( 0 | 1 | all ) state
+#endif
+
+// ============================================================================
+// OEM SFP Commands - Factory Hardware Test
+// ============================================================================
+// Command tree:
+//
+//   oem-sfp get ( 0 | 1 | all ) exist      (SFPx_EXIST - GPIO input)
+//   oem-sfp get ( 0 | 1 | all ) rxlos       (SFPx_RXLOS  - GPIO input)
+//   oem-sfp get ( 0 | 1 | all ) txfault    (SFPx_TXFLT - GPIO input)
+//   oem-sfp get ( 0 | 1 | all ) txdisable  (SFPx_TXDIS - GPIO output, read back)
+//   oem-sfp set ( 0 | 1 | all ) txdisable ( on | off )  (SFPx_TXDIS - GPIO output)
+// ============================================================================
+
+#ifdef CONFIG_SDK_RTL9310
+//OEM SFP control
+//get configuration
+//SFP port 0
+//SFP port 1
+//all SFP ports
+//module present status (SFPx_EXIST)
+oem-sfp get ( 0 | 1 | all ) exist
+
+//OEM SFP control
+//get configuration
+//SFP port 0
+//SFP port 1
+//all SFP ports
+//receiver loss-of-signal status (SFPx_RXLOS)
+oem-sfp get ( 0 | 1 | all ) rxlos
+
+//OEM SFP control
+//get configuration
+//SFP port 0
+//SFP port 1
+//all SFP ports
+//TX fault status (SFPx_TXFLT)
+oem-sfp get ( 0 | 1 | all ) txfault
+
+//OEM SFP control
+//get configuration
+//SFP port 0
+//SFP port 1
+//all SFP ports
+//TX disable current state read-back (SFPx_TXDIS)
+oem-sfp get ( 0 | 1 | all ) txdisable
+
+//OEM SFP control
+//get configuration
+//SFP port 0
+//SFP port 1
+//all SFP ports
+//I2C EEPROM dump information
+oem-sfp get ( 0 | 1 | all ) eeprom
+
+//OEM SFP control
+//set configuration
+//SFP port 0
+//SFP port 1
+//all SFP ports
+//TX disable control (SFPx_TXDIS)
+//enable TX disable (assert TXDIS = HIGH)
+//disable TX disable (deassert TXDIS = LOW)
+oem-sfp set ( 0 | 1 | all ) txdisable ( on | off )
+#endif
+
+//OEM PoE configuration
+//PoE initialization
+oem-poe init
+
+//OEM PoE configuration
+//PoE send host command
+//PoE host command byte 0
+//PoE host command byte 1
+//PoE host command byte 2
+//PoE host command byte 3
+//PoE host command byte 4
+//PoE host command byte 5
+//PoE host command byte 6
+//PoE host command byte 7
+//PoE host command byte 8
+//PoE host command byte 9
+//PoE host command byte 10
+oem-poe put <HEX:byte0> <HEX:byte1> <HEX:byte2> <HEX:byte3> <HEX:byte4> <HEX:byte5> <HEX:byte6> <HEX:byte7> <HEX:byte8> <HEX:byte9> <HEX:byte10>
+
+//OEM PoE configuration
+//set configuration
+//PoE port configuration
+//PoE port number (0~7)
+//PoE port turn on
+//PoE port turn off
+oem-poe set port <UINT:port> ( on | off )
+
+//OEM PoE configuration
+//set configuration
+//PoE port configuration
+//PoE all port
+//PoE port turn on
+//PoE port turn off
+oem-poe set port all ( on | off )
+
+//OEM PoE configuration
+//get configuration
+//PoE port configuration
+//PoE port number (0~7)
+//PoE port status
+oem-poe get port <UINT:port> status
+
+//OEM PoE configuration
+//get configuration
+//PoE port configuration
+//PoE all port
+//PoE port status
+oem-poe get port all status
+
+//OEM PoE configuration
+//get configuration
+//PoE port configuration
+//PoE port number (0~7)
+//PoE port measurement (included voltage, current, temperature, power)
+oem-poe get port <UINT:port> measurement
+
+//OEM PoE configuration
+//get configuration
+//PoE global status
+oem-poe get global
+
+//OEM PSU configuration
+//get configuration
+//powergood status
+oem-psu get powergood
+
+//OEM Register configuration
+//get configuration
+//CPU register
+//register address(e.g. 0x4)
+oem-reg get cpu <STRING:address>
+
+//OEM Register configuration
+//set configuration
+//CPU register
+//register address(e.g. 0x4)
+//number of words
+oem-reg set cpu <STRING:address> <STRING:value>
+
+//OEM Register configuration
+//get configuration
+//MAC register
+//register address(e.g. 0x4) or name(e.g. MODEL_NAME_INFO)
+oem-reg get mac <STRING:address>
+
+//OEM Register configuration
+//set configuration
+//MAC register
+//register address(e.g. 0x4) or name(e.g. MODEL_NAME_INFO)
+//number of words
+oem-reg set mac <STRING:address> <STRING:value>
+
+//OEM Upgrade configuration
+//upgrade runtime kernel image
+//filename (e.g. Kernel.itb)
+//tftp server
+//tftp server IP address
+oem-upgrade runtime <STRING:filename> tftp <STRING:server_ip>
+
+//OEM Upgrade configuration
+//upgrade runtime kernel image
+//filename (e.g. fip.bin)
+//usb disk
+oem-upgrade runtime <STRING:filename> usb
+
+//OEM Upgrade configuration
+//upgrade loader uboot image
+//filename (e.g. fip.bin)
+//tftp server
+//tftp server IP address
+oem-upgrade loader <STRING:filename> tftp <STRING:server_ip>
+
+//OEM Upgrade configuration
+//upgrade loader uboot image
+//filename (e.g. fip.bin)
+//usb disk
+oem-upgrade loader <STRING:filename> usb
+
+//OEM SPI NOR Flash configuration
+//stress test
+//size configuration
+//size in KB (Can not exceed 900KB due to SPI NOR test size limitation)
+//loops configuration
+//number of test iterations
+oem-snor stress size <STRING:size> loops <UINT:loops>
+
+//OEM SPI NOR Flash configuration
+//raw-write (program only, no read/erase; erase target block first, verified)
+//data configuration
+//payload data pattern (hex string, e.g., 0xA5, 0x1234)
+//offset configuration
+//starting offset in bytes
+//num configuration
+//number of times the pattern is repeated (total bytes = pattern bytes * nums)
+oem-snor raw-write data <STRING:data> offset <UINT:offset> nums <UINT:nums>
+
+//OEM SPI NOR Flash configuration
+//raw-stress
+//data configuration
+//payload data pattern (hex string, e.g., 0xA5, 0x1234)
+//offset configuration
+//starting offset in bytes
+//num configuration
+//number of times the pattern is repeated (total bytes = pattern bytes * nums)
+//loops configuration
+//number of test iterations
+oem-snor raw-stress data <STRING:data> offset <UINT:offset> nums <UINT:nums> loops <UINT:loops>
+
+//OEM SPI NOR Flash configuration
+//raw-update (read-modify-erase-write, keeps other data in the block, verified)
+//data configuration
+//payload data pattern (hex string, e.g., 0xA5, 0x1234)
+//offset configuration
+//starting offset in bytes
+//num configuration
+//number of times the pattern is repeated (total bytes = pattern bytes * nums)
+oem-snor raw-update data <STRING:data> offset <UINT:offset> nums <UINT:nums>
+
+//OEM SPI NOR Flash configuration
+//raw-read
+//offset configuration
+//starting offset in bytes
+//num configuration
+//read number of bytes
+oem-snor raw-read offset <UINT:offset> nums <UINT:nums>
+
+//OEM SPI NOR Flash configuration
+//raw-erase (whole erase blocks, data becomes 0xFF)
+//block configuration
+//starting erase block index (0-based, block size shown when executed)
+//num configuration
+//number of erase blocks to erase
+oem-snor raw-erase block <UINT:block> nums <UINT:nums>
+
+//Dying GASP configuration
+//Dying GASP test
+oem-dgasp test
+
+//OEM MCU configuration
+//get configuration
+//show version information
+oem-mcu get version
+
+//OEM MCU configuration
+//get configuration
+//temperature information
+//show cpu temperature
+oem-mcu get temp cpu
+
+//OEM MCU configuration
+//get configuration
+//temperature information
+//show mac temperature
+oem-mcu get temp mac
+
+//OEM MCU configuration
+//get configuration
+//temperature information
+//show ddr temperature
+oem-mcu get temp ddr
+
+//OEM MCU configuration
+//get configuration
+//temperature information
+//show env temperature
+oem-mcu get temp env
+
+//OEM MCU configuration
+//get configuration
+//fan configuration
+//show fan speed percentage
+oem-mcu get fan speed
+
+//OEM MCU configuration
+//set configuration
+//fan configuration
+//speed configuration
+//number of percentage
+oem-mcu set fan speed <UINT:fan_speed>
+
+//OEM MCU configuration
+//upgrade MCU FW image
+//filename (e.g. fw.bin)
+//tftp server
+//tftp server IP address
+oem-mcu upgrade <STRING:filename> tftp <STRING:server_ip>
